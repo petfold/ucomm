@@ -6,6 +6,7 @@ import pytest
 from swarmfs.signer import Signer
 
 from ucomm import ContactCard, address_of, make_contact_card, sign_envelope, verify_contact_card
+from ucomm.contact import _card_bytes
 from ucomm.envelope import Envelope, EventKind
 
 ALICE_KEY = Signer("11" * 32)
@@ -87,3 +88,19 @@ ALICE_CARD = (
 def test_contact_card_is_the_pinned_one():
     assert verify_contact_card(ContactCard.from_str(ALICE_CARD))
     assert make_contact_card(ALICE_KEY).to_str() == ALICE_CARD
+
+
+def test_a_respelt_card_does_not_verify():
+    """A card has one spelling, as an envelope has (tests/test_signing.py).
+    Until December 2026 each of these verified."""
+    card = ContactCard.from_str(ALICE_CARD)
+    assert card.sig.endswith("1c")
+    respelt_sigs = ["0x" + card.sig, card.sig.upper(), " " + card.sig + " ",
+                    card.sig[:-2] + "01"]  # v as 1, which says the same as 28
+    for sig in respelt_sigs:
+        assert not verify_contact_card(replace(card, sig=sig))
+    # the holder of the key attests its own address in another spelling
+    for address in ("0x" + card.address, card.address.upper()):
+        sig = ALICE_KEY.sign(_card_bytes(address)).hex()
+        assert not verify_contact_card(ContactCard(address=address, sig=sig))
+    assert verify_contact_card(card)

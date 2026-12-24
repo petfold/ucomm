@@ -3,9 +3,10 @@
 from dataclasses import replace
 
 import pytest
-from swarmfs.signer import Signer
+from swarmfs.signer import Signer, verify
 
 from ucomm import Envelope, EventKind, address_of, sign_envelope, verify_envelope
+from ucomm.signing import _unsigned_bytes, hex_bytes
 
 CHANNEL = "ch"
 
@@ -78,3 +79,63 @@ def test_address_and_signature_are_the_pinned_ones():
     stored = replace(_unsigned(ALICE_ADDRESS), sig=ALICE_HELLO_SIG)
     assert verify_envelope(stored)
     assert sign_envelope(_unsigned(ALICE_ADDRESS), ALICE_KEY) == stored
+
+
+# One signed envelope has one spelling. An event's hash covers `sig`, so each
+# respelling that verified would be a second event, made by somebody who never
+# held the key. Until December 2026 every one of these verified.
+SECP256K1_ORDER = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+
+
+def _respellings(sig: str) -> dict[str, str]:
+    r, s, v = sig[:64], sig[64:128], sig[128:]
+    other_v = {"1b": "1c", "1c": "1b"}[v]
+    high_s = format(SECP256K1_ORDER - int(s, 16), "064x")
+    as_0_or_1 = {"1b": "00", "1c": "01"}
+    return {
+        "0x in front": "0x" + sig,
+        "0X in front": "0X" + sig,
+        "upper case": sig.upper(),
+        "mixed case": sig[:64].upper() + sig[64:],
+        "two spaces inside": sig[:10] + "  " + sig[10:],
+        "a space at each end": " " + sig + " ",
+        "tab and newline at the end": sig + "\t\n",
+        "v as 0 or 1": r + s + as_0_or_1[v],
+        "the high-s twin": r + high_s + other_v,
+        "the high-s twin, v as 0 or 1": r + high_s + as_0_or_1[other_v],
+    }
+
+
+def _read_loosely(sig: str) -> bytes:
+    """The bytes of `sig` as ucomm read them until December 2026."""
+    return bytes.fromhex(sig[2:] if sig[:2] in ("0x", "0X") else sig)
+
+
+@pytest.mark.parametrize("respelling", list(_respellings(ALICE_HELLO_SIG)))
+def test_a_respelt_signature_does_not_verify(respelling):
+    stored = replace(_unsigned(ALICE_ADDRESS), sig=ALICE_HELLO_SIG)
+    respelt = _respellings(ALICE_HELLO_SIG)[respelling]
+    assert respelt != ALICE_HELLO_SIG
+    # it is the same signature: read loosely, it still names Alice
+    assert verify(_read_loosely(respelt), _unsigned_bytes(stored),
+                  bytes.fromhex(ALICE_ADDRESS))
+    assert not verify_envelope(replace(stored, sig=respelt))
+    assert verify_envelope(stored)
+
+
+@pytest.mark.parametrize("respelt", ["0x" + ALICE_ADDRESS, ALICE_ADDRESS.upper(),
+                                     " " + ALICE_ADDRESS + " "])
+def test_a_key_cannot_sign_under_a_respelt_address(respelt):
+    """It would give one key a second name. `sign_envelope` refuses, so the
+    holder of the key signs the bytes directly."""
+    assert respelt != ALICE_ADDRESS
+    unsigned = _unsigned(respelt)
+    sig = ALICE_KEY.sign(_unsigned_bytes(unsigned)).hex()
+    assert not verify_envelope(replace(unsigned, sig=sig))
+
+
+def test_hex_bytes_takes_canonical_hex_of_the_given_length():
+    assert hex_bytes("00ff", 2) == b"\x00\xff"
+    for other in ("00FF", "0x00ff", "00 ff", " 00ff", "00ff\n", "0g0f",
+                  "00", "00ff00", ""):
+        assert hex_bytes(other, 2) is None

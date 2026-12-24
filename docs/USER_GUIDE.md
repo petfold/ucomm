@@ -295,6 +295,12 @@ second, ucomm-specific crypto scheme. `author`/`PubKey` is the signer's
 *address*, not a raw public key; recoverable ECDSA signatures make that
 enough to verify.
 
+A signature and an address each have one spelling: lower-case hex, with no
+`0x` in front and no spaces. `sign_envelope` and `address_of` write that
+spelling, and `verify_envelope` takes no other. So write an address copied
+from a wallet in lower case and without its `0x` before you compare it with
+an envelope's `author`.
+
 In a real app, generate keys randomly and keep them secret:
 
 ```python
@@ -670,6 +676,9 @@ The signature is domain-separated from envelope signing, so a contact card
 can never be replayed as an envelope signature or vice versa. It proves
 control of the address, not who the person is — matching a name to it is a
 local petname decision, never something the card itself asserts.
+
+A card verifies only as `make_contact_card` wrote it. Strip any space or
+line break that a paste has added around the string before `from_str`.
 
 ## 15. Persistence: recordstore-backed logs (still offline)
 

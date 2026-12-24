@@ -96,12 +96,16 @@ attention layer, universal inbox, discovery. Read `docs/DESIGN.md` first;
 - `src/ucomm/signing.py` — real signing (M1, done): `sign_envelope` /
   `verify_envelope` / `address_of`, secp256k1 + the Ethereum signed-message
   digest via `swarmfs.signer` (the `swarmfs` package with its `feeds` extra,
-  PyPI, `>=0.13.0`) — the same scheme Bee verifies SOC/feed signatures
+  PyPI, `>=0.16.0`) — the same scheme Bee verifies SOC/feed signatures
   against, so a device key doubles as a feed signer with no translation
   layer. A key is a `swarmfs.signer.Signer`. Until December 2026 this was
   the `swarm-bee` package; addresses and signatures are byte-identical, and
   `tests/test_signing.py` pins both. `PubKey` is the signer's address, not a
-  raw public key (see module docstring for why).
+  raw public key (see module docstring for why). **One spelling** (issue
+  K-10, DESIGN.md §3.2): `verify_envelope` takes `sig` and `author` only as
+  `sign_envelope` and `address_of` write them (lower-case hex, no prefix,
+  `v` 27/28, low `s` via `swarmfs.signer.is_canonical`). Event hashes cover
+  `sig`, so do not loosen this; `verify_contact_card` follows the same rule.
 - `src/ucomm/attention.py` — priority algebra + policy engine (issue A-1,
   done): golden decision tests (Attila's four canonical examples) plus
   determinism/ceiling-monotonicity checks.

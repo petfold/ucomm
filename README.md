@@ -43,7 +43,7 @@ ROADMAP.md         Module decomposition, milestones, initial issues
 docs/USER_GUIDE.md      Tutorial: motivation, project overview, install, worked examples
 CLAUDE.md               Instructions and invariants for Claude Code sessions
 src/ucomm/              Python package (schema, policy engine, signing, chat profile)
-tests/                  pytest suite (133 tests)
+tests/                  pytest suite (148 tests)
 ```
 
 ## Status

@@ -87,6 +87,20 @@ level (0–100, Attila's continuity-of-attention axis), expected duration, and
 optional collateral (bond reference or stamp proof). All claim fields are
 **advisory**; see receiver sovereignty (§9).
 
+**One spelling** (decided 25 December 2026). `author` is written as the 40
+lower-case hex digits of the signer's address, and `sig` as 130 lower-case
+hex digits for `r ‖ s ‖ v`, with `v` 27 or 28 and the low `s`. Nothing
+stands before, between or after the digits. A reader refuses every other
+spelling, though it would recover the same signer. The reason is that an
+event's hash covers `sig`, and `refs` and the merge (§3.4) know an event by
+that hash: if a second spelling verified, anyone could turn one signed event
+into two without holding the key. The rule also gives a key one name: an
+author who signed under another spelling of its own address would otherwise
+appear as a second author. Contact cards follow the same rule. The holder of
+a key can still sign the same content twice and get two signatures; that is
+the author's own doing, and this rule does not cover it. The check on the
+signature's bytes is `swarmfs.signer.is_canonical`.
+
 ### 3.3 Genesis parameters
 
 The genesis record (whose hash is the ChannelId) fixes:

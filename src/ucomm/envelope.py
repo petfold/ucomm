@@ -203,6 +203,8 @@ class Envelope:
         # then returns), and callers hash the result, not a pre-signing
         # draft. It would only bite if something re-signed an already-hashed
         # (and ref'd-by-others) envelope in place -- nothing here does that.
+        # Nor can anyone respell `sig` and keep it valid: `verify_envelope`
+        # takes one spelling of a signature (DESIGN.md section 3.2).
         return content_hash(self)
 
     def is_control_plane(self) -> bool:

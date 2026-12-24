@@ -27,9 +27,21 @@ sibling projects, where the tag is what publishes.
   `PrivateKey(raw)`. A `Signer` does not hand its secret back, so code that
   called `key.to_hex()` must keep the hex it built the signer from. A
   malformed private key now raises `ValueError`, not a `BeeError`.
-- **Dependencies:** `swarmfs[feeds]>=0.13.0` replaces `swarm-bee>=1.1,<2`,
-  and the floor for `recordstore[bee]` rises from 0.13.1 to 0.22.0, the
-  first release that reaches Bee without swarm-bee.
+- **A signature and an address verify in one spelling only.**
+  `verify_envelope` and `verify_contact_card` take what `sign_envelope`,
+  `make_contact_card` and `address_of` write: lower-case hex with nothing
+  before, between or after the digits, and for a signature `v` as 27 or 28
+  and the low `s`. They used to take other spellings of the same signature
+  as well: a `0x` in front, upper case, spaces, `v` as 0 or 1, and the
+  high-`s` twin. An event's hash covers `sig`, so each of those let anyone
+  turn one signed event into a second one that verified. They also took an
+  author's address in those spellings, which gave one key several names.
+  Everything ucomm has written is in the one spelling, so stored envelopes
+  and cards verify as before. Decided on 25 December 2026 (DESIGN.md §3.2).
+- **Dependencies:** `swarmfs[feeds]>=0.16.0` replaces `swarm-bee>=1.1,<2`
+  (0.13.0 has the signer, 0.16.0 its `is_canonical`), and the floor for
+  `recordstore[bee]` rises from 0.13.1 to 0.22.0, the first release that
+  reaches Bee without swarm-bee.
 
 ## [0.0.1] — 2026-09-10
 

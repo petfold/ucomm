@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from swarmfs.signer import Signer, verify
+from swarmfs.signer import Signer, is_canonical, verify
 
 from .envelope import PubKey
 from .signing import ADDRESS_LENGTH, SIGNATURE_LENGTH, address_of, hex_bytes
@@ -72,10 +72,11 @@ def make_contact_card(key: Signer) -> ContactCard:
 
 
 def verify_contact_card(card: ContactCard) -> bool:
-    """True iff `card.sig` really proves control of `card.address`."""
+    """True iff `card.sig` really proves control of `card.address`, with both
+    spelt the one way ucomm writes them (see `ucomm.signing`)."""
     signature = hex_bytes(card.sig, SIGNATURE_LENGTH)
     expected = hex_bytes(card.address, ADDRESS_LENGTH)
-    if signature is None or expected is None:
+    if signature is None or expected is None or not is_canonical(signature):
         return False
     verified: bool = verify(signature, _card_bytes(card.address), expected)
     return verified

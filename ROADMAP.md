@@ -145,6 +145,10 @@ Kernel (K):
   and causal-DAG merge end-to-end; no network yet)
 - [ ] K-9 Relay metadata minimization survey (light clients vs PSS/GSOC full-node
   requirement)
+- [x] K-10 One spelling for a signature and an address — done
+  (`verify_envelope`/`verify_contact_card` refuse a respelt signature or
+  address, since an event's hash covers `sig`; DESIGN.md §3.2; the check on
+  the signature's bytes is `swarmfs.signer.is_canonical`)
 
 Attention (A):
 - [x] A-1 Policy engine reference impl — done (`ucomm.attention.decide`) +
