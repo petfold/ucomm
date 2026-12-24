@@ -3,13 +3,13 @@
 from dataclasses import replace
 
 import pytest
-from bee.swarm.keys import PrivateKey
+from swarmfs.signer import Signer
 
 from ucomm import ContactCard, address_of, make_contact_card, sign_envelope, verify_contact_card
 from ucomm.envelope import Envelope, EventKind
 
-ALICE_KEY = PrivateKey.from_hex("11" * 32)
-BOB_KEY = PrivateKey.from_hex("22" * 32)
+ALICE_KEY = Signer("11" * 32)
+BOB_KEY = Signer("22" * 32)
 
 
 def test_make_and_verify_contact_card():
@@ -72,3 +72,18 @@ def test_contact_card_cannot_be_replayed_as_an_envelope_signature():
         Envelope(channel="ch", author=alice, seq=1, kind=EventKind.MESSAGE), sig=card.sig
     )
     assert not verify_envelope(forged_env)
+
+
+# Made with swarm-bee 1.1.0 (see tests/test_signing.py). A card handed out
+# then must still read and verify, and the same key must still make it.
+ALICE_CARD = (
+    "ucomm-contact-v1:19e7e376e7c213b7e7e7e46cc70a5dd086daff2a:"
+    "5a7b223c1fade2226d8d430a7ae8155ff1bb7854a7650909461c7c1ccba89d3f"
+    "41e95ec02e06217030fed3c65552b39b668c0f64ddac802056f540fc61fc795d"
+    "1c"
+)
+
+
+def test_contact_card_is_the_pinned_one():
+    assert verify_contact_card(ContactCard.from_str(ALICE_CARD))
+    assert make_contact_card(ALICE_KEY).to_str() == ALICE_CARD

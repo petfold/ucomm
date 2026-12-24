@@ -4,16 +4,16 @@ import random
 from dataclasses import replace
 
 import pytest
-from bee.swarm.keys import PrivateKey
+from swarmfs.signer import Signer
 
 from ucomm import AuthorLog, GenesisError, address_of, merge_causal
 from ucomm.envelope import Membership, Ordering, Persistence, Privacy
 from ucomm.profiles.chat import ChatChannel, chat_genesis, validate_chat_genesis
 
-ALICE_KEY = PrivateKey.from_hex("11" * 32)
-BOB_KEY = PrivateKey.from_hex("22" * 32)
-CAROL_KEY = PrivateKey.from_hex("33" * 32)
-MALLORY_KEY = PrivateKey.from_hex("44" * 32)
+ALICE_KEY = Signer("11" * 32)
+BOB_KEY = Signer("22" * 32)
+CAROL_KEY = Signer("33" * 32)
+MALLORY_KEY = Signer("44" * 32)
 
 
 def test_chat_genesis_conforms():

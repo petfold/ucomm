@@ -16,6 +16,7 @@ respect"). This module never buys one -- pass an existing usable batch id
 from __future__ import annotations
 
 from recordstore import BeeBytesStore, RecordStore, SwarmFeedPointer
+from swarmfs.signer import Signer
 
 from .envelope import ChannelId, PubKey
 from .signing import address_of
@@ -39,9 +40,7 @@ def open_author_feed_log(
     then, same as any other `RecordStore` (issue K-4's batching model, not a
     new one for Bee).
     """
-    from bee.swarm.keys import PrivateKey
-
-    author: PubKey = address_of(PrivateKey.from_hex(signer_hex))
+    author: PubKey = address_of(Signer(signer_hex))
     pointer = SwarmFeedPointer(
         api_url, feed_topic(channel, author),
         signer=signer_hex, postage_batch_id=postage_batch_id,

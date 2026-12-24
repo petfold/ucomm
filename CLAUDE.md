@@ -72,7 +72,7 @@ attention layer, universal inbox, discovery. Read `docs/DESIGN.md` first;
   (github.com/petfold/recordstore) — ask before inventing encodings.
 - Never hand-roll cryptography or protocol/format parsing of untrusted
   input. Use established, widely-used libraries: `coincurve`/`libsecp256k1`
-  via `swarm-bee` for everything signing-related so far; for bridges,
+  via `swarmfs.signer` for everything signing-related so far; for bridges,
   prefer a mature client library over the wire protocol (e.g. `IMAPClient`
   for IMAP, not raw `imaplib`) and stdlib or equally mature parsers for
   message formats (e.g. stdlib `email` for MIME) rather than a thinner or
@@ -95,10 +95,13 @@ attention layer, universal inbox, discovery. Read `docs/DESIGN.md` first;
   against `persistence` in `Genesis.validate()`.
 - `src/ucomm/signing.py` — real signing (M1, done): `sign_envelope` /
   `verify_envelope` / `address_of`, secp256k1 + the Ethereum signed-message
-  digest via `bee.swarm.keys` (the `swarm-bee` package, PyPI, pinned `>=1.1,
-  <2`) — the same scheme Bee verifies SOC/feed signatures against, so a
-  device key doubles as a feed signer with no translation layer. `PubKey` is
-  the signer's address, not a raw public key (see module docstring for why).
+  digest via `swarmfs.signer` (the `swarmfs` package with its `feeds` extra,
+  PyPI, `>=0.13.0`) — the same scheme Bee verifies SOC/feed signatures
+  against, so a device key doubles as a feed signer with no translation
+  layer. A key is a `swarmfs.signer.Signer`. Until December 2026 this was
+  the `swarm-bee` package; addresses and signatures are byte-identical, and
+  `tests/test_signing.py` pins both. `PubKey` is the signer's address, not a
+  raw public key (see module docstring for why).
 - `src/ucomm/attention.py` — priority algebra + policy engine (issue A-1,
   done): golden decision tests (Attila's four canonical examples) plus
   determinism/ceiling-monotonicity checks.
@@ -110,8 +113,8 @@ attention layer, universal inbox, discovery. Read `docs/DESIGN.md` first;
   kernel-level because `RECEIPT` is a kernel `EventKind`, not a chat-profile
   one, so every profile using it should agree on its meaning.
 - `src/ucomm/store.py` — recordstore adapter, one envelope per record (issue
-  K-4, done). `recordstore[bee]` is now a real dependency (PyPI, pinned
-  `>=0.11,<0.12`).
+  K-4, done). `recordstore[bee]` is now a real dependency (PyPI,
+  `>=0.22.0`, the first release that reaches Bee without `swarm-bee`).
 - `src/ucomm/bee.py` — `open_author_feed_log` wires `RecordStoreAuthorLog` to
   a real Swarm feed via recordstore's `BeeBytesStore`/`SwarmFeedPointer`
   (M1, done). Confirmed live against a Bee 2.8.1 node: see memory
@@ -122,7 +125,7 @@ attention layer, universal inbox, discovery. Read `docs/DESIGN.md` first;
   default so the normal suite stays offline.
 - `src/ucomm/profiles/chat.py` — chat profile: `chat_genesis`,
   `validate_chat_genesis`, and an in-process `ChatChannel` (issue K-8, done).
-  `ChatChannel` takes member `PrivateKey`s and really signs/verifies every
+  `ChatChannel` takes member `Signer`s and really signs/verifies every
   event. `mark_read`/`read_state` give synced read-state receipts (M1, done):
   RECEIPT envelopes on the same causal chain, acknowledged event hash carried
   as a small `inline` pointer rather than in `refs`. Still in-process

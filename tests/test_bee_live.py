@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 
 import pytest
-from bee.swarm.keys import PrivateKey
+from swarmfs.signer import Signer
 
 from ucomm.bee import open_author_feed_log
 from ucomm.envelope import Envelope, EventKind
@@ -29,11 +29,12 @@ pytestmark = pytest.mark.skipif(
 
 def test_author_log_round_trips_through_a_real_feed():
     channel = "ucomm-test-" + os.urandom(4).hex()
-    key = PrivateKey(os.urandom(32))
+    secret = os.urandom(32).hex()
+    key = Signer(secret)
     author = address_of(key)
 
     store, log = open_author_feed_log(
-        BEE_API_URL, channel, signer_hex=key.to_hex(), postage_batch_id=POSTAGE_BATCH_ID,
+        BEE_API_URL, channel, signer_hex=secret, postage_batch_id=POSTAGE_BATCH_ID,
     )
     assert len(log) == 0
 
@@ -48,7 +49,7 @@ def test_author_log_round_trips_through_a_real_feed():
     # Open a fresh store/log pointed at the same feed -- a different reader
     # -- to confirm the write is durable on Swarm, not just a local artifact.
     _reopened_store, reopened_log = open_author_feed_log(
-        BEE_API_URL, channel, signer_hex=key.to_hex(), postage_batch_id=POSTAGE_BATCH_ID,
+        BEE_API_URL, channel, signer_hex=secret, postage_batch_id=POSTAGE_BATCH_ID,
     )
     events = list(reopened_log)
     assert events == [signed]

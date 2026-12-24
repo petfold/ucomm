@@ -1,15 +1,19 @@
 """Envelope signing and verification (M1: real signatures over device keys).
 
-Uses `bee.swarm.keys` (the `swarm-bee` package -- already an optional
-dependency of recordstore's `feeds` extra) rather than inventing a second
-crypto scheme: secp256k1 with the Ethereum signed-message digest, the same
-scheme Bee verifies SOC and feed signatures against. Signing a ucomm
-envelope with the same primitives Swarm itself uses means a device key can
-double as a feed signer with no translation layer -- exactly what "author
+Uses `swarmfs.signer` rather than inventing a second crypto scheme:
+secp256k1 with the Ethereum signed-message digest, the same scheme Bee
+verifies SOC and feed signatures against. The cryptography itself is
+libsecp256k1's, reached through `coincurve` (swarmfs's `feeds` extra).
+recordstore's feed pointer signs through the same module, so a device key
+doubles as a feed signer with no translation layer -- exactly what "author
 logs on feeds" (ROADMAP.md milestone M1) needs.
 
+Until December 2026 the signer was the `swarm-bee` package. Addresses and
+signatures are byte-identical (tests/test_signing.py pins both), so an
+envelope signed then verifies now.
+
 `PubKey` in this codebase (see `ucomm.envelope`) is the signer's
-Ethereum-style *address* (`PublicKey.address()`), not a raw public key.
+Ethereum-style *address* (`Signer.address_hex`), not a raw public key.
 Recoverable ECDSA signatures make that sufficient to verify: Bee identifies
 SOC/feed owners the same way, by address alone.
 """
@@ -18,21 +22,42 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from bee.swarm.errors import BeeError
-from bee.swarm.keys import PrivateKey, verify_signature
-from bee.swarm.typed_bytes import EthAddress, Signature
+from swarmfs.signer import Signer, verify
 
 from .encoding import canonical_bytes, to_jsonable
 from .envelope import Envelope, PubKey
+
+ADDRESS_LENGTH = 20
+SIGNATURE_LENGTH = 65
 
 
 class InvalidSignature(ValueError):
     """An envelope's `sig` does not verify against its claimed `author`."""
 
 
-def address_of(key: PrivateKey) -> PubKey:
+def hex_bytes(s: str, length: int) -> bytes | None:
+    """`s` decoded from hex, or None unless it encodes exactly `length` bytes.
+
+    Reads what this module has always read: a leading ``0x`` is allowed, the
+    letters may be of either case, and `bytes.fromhex` skips ASCII
+    whitespace. What `sign_envelope` and `address_of` write is lower case
+    with no prefix.
+    """
+    if s.startswith(("0x", "0X")):
+        s = s[2:]
+    if len(s) % 2:
+        return None
+    try:
+        raw = bytes.fromhex(s)
+    except ValueError:
+        return None
+    return raw if len(raw) == length else None
+
+
+def address_of(key: Signer) -> PubKey:
     """The signer identity (`Envelope.author`) for `key`: its address, hex."""
-    return key.public_key().address().to_hex()
+    address: PubKey = key.address_hex
+    return address
 
 
 def _unsigned_bytes(env: Envelope) -> bytes:
@@ -40,7 +65,7 @@ def _unsigned_bytes(env: Envelope) -> bytes:
     return canonical_bytes(to_jsonable(replace(env, sig="")))
 
 
-def sign_envelope(env: Envelope, key: PrivateKey) -> Envelope:
+def sign_envelope(env: Envelope, key: Signer) -> Envelope:
     """Return a copy of `env` with `sig` set.
 
     `env.author` must already equal `address_of(key)` -- signing attaches a
@@ -52,17 +77,17 @@ def sign_envelope(env: Envelope, key: PrivateKey) -> Envelope:
             f"key's address {expected!r} does not match env.author {env.author!r}"
         )
     unsigned = replace(env, sig="")
-    signature = key.sign(_unsigned_bytes(unsigned))
-    return replace(unsigned, sig=signature.to_hex())
+    signature: bytes = key.sign(_unsigned_bytes(unsigned))
+    return replace(unsigned, sig=signature.hex())
 
 
 def verify_envelope(env: Envelope) -> bool:
     """True iff `env.sig` is a valid signature over `env` (sig blanked) by `env.author`."""
     if not env.sig:
         return False
-    try:
-        signature = Signature.from_hex(env.sig)
-        expected = EthAddress.from_hex(env.author)
-    except BeeError:
+    signature = hex_bytes(env.sig, SIGNATURE_LENGTH)
+    expected = hex_bytes(env.author, ADDRESS_LENGTH)
+    if signature is None or expected is None:
         return False
-    return verify_signature(signature, _unsigned_bytes(env), expected)
+    verified: bool = verify(signature, _unsigned_bytes(env), expected)
+    return verified

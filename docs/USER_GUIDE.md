@@ -111,7 +111,7 @@ and where to read next.
 - Python ≥ 3.11
 - `git`
 - Internet access to PyPI, to install two small published dependencies
-  (`recordstore`, `swarm-bee`) — both are real packages this project depends
+  (`recordstore`, `swarmfs`) — both are real packages this project depends
   on, not local-only tools.
 - Nothing else is required for anything in sections 2–15 below: no Swarm
   node, no funds, no network calls except the one-time `pip install`.
@@ -130,8 +130,8 @@ pip install -e ".[test]"
 ```
 
 This installs `ucomm` itself in editable mode, its runtime dependencies
-(`recordstore` with its `bee` extra, `swarm-bee`), and the dev tools
-(`pytest`, `hypothesis`, `mypy`, `ruff`).
+(`recordstore` with its `bee` extra, `swarmfs` with its `feeds` extra,
+`imapclient`), and the dev tools (`pytest`, `hypothesis`, `mypy`, `ruff`).
 
 ## 3. Verify the install
 
@@ -267,11 +267,11 @@ regardless of field order or which process computed it.
 from a real secp256k1 key, and every envelope is actually signed:
 
 ```python
-from bee.swarm.keys import PrivateKey
+from swarmfs.signer import Signer
 from ucomm.signing import address_of, sign_envelope, verify_envelope
 from dataclasses import replace
 
-alice_key = PrivateKey.from_hex("11" * 32)   # never hardcode a real key like this!
+alice_key = Signer("11" * 32)   # never hardcode a real key like this!
 alice = address_of(alice_key)
 print(alice)
 # 19e7e376e7c213b7e7e7e46cc70a5dd086daff2a
@@ -290,7 +290,7 @@ print(verify_envelope(tampered))
 ```
 
 This is secp256k1 with the same Ethereum signed-message digest Bee itself
-verifies SOC/feed signatures against (via the `swarm-bee` package) — not a
+verifies SOC/feed signatures against (via the `swarmfs` package) — not a
 second, ucomm-specific crypto scheme. `author`/`PubKey` is the signer's
 *address*, not a raw public key; recoverable ECDSA signatures make that
 enough to verify.
@@ -299,9 +299,9 @@ In a real app, generate keys randomly and keep them secret:
 
 ```python
 import os
-from bee.swarm.keys import PrivateKey
+from swarmfs.signer import Signer
 
-my_key = PrivateKey(os.urandom(32))
+my_key = Signer(os.urandom(32))
 ```
 
 ## 8. Per-author logs and deterministic merge
@@ -332,7 +332,7 @@ involved yet (that's section 16).
 ```python
 from ucomm.profiles.chat import ChatChannel, chat_genesis
 
-bob_key = PrivateKey.from_hex("22" * 32)
+bob_key = Signer("22" * 32)
 bob = address_of(bob_key)
 
 chat_gen = chat_genesis(nonce="alice-and-bob-2026-07-26")
@@ -356,7 +356,7 @@ print(channel.read_state())
 
 A few things worth noticing:
 
-- `ChatChannel` takes real `PrivateKey`s, not bare address strings. Every
+- `ChatChannel` takes real `Signer`s, not bare address strings. Every
   `send()` signs; `messages()` verifies every event before returning
   anything, and raises `InvalidSignature` if any event has been tampered
   with — integrity isn't assumed, it's checked on every read.
@@ -754,11 +754,12 @@ from ucomm.bee import open_author_feed_log
 api_url = "http://localhost:1633"
 batch_id = "<your usable batch id>"
 channel = "my-test-channel-" + os.urandom(4).hex()
-key = PrivateKey(os.urandom(32))
+secret = os.urandom(32).hex()   # keep it: a Signer does not hand the secret back
+key = Signer(secret)
 author = address_of(key)
 
 store, log = open_author_feed_log(
-    api_url, channel, signer_hex=key.to_hex(), postage_batch_id=batch_id,
+    api_url, channel, signer_hex=secret, postage_batch_id=batch_id,
 )
 
 unsigned = Envelope(channel=channel, author=author, seq=1,
@@ -768,7 +769,7 @@ store.commit()      # this is the network write
 
 # A different process, reading the same feed cold:
 _reopened_store, reopened_log = open_author_feed_log(
-    api_url, channel, signer_hex=key.to_hex(), postage_batch_id=batch_id,
+    api_url, channel, signer_hex=secret, postage_batch_id=batch_id,
 )
 print(list(reopened_log))   # the same signed envelope, read back from Swarm
 ```

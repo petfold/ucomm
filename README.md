@@ -43,7 +43,7 @@ ROADMAP.md         Module decomposition, milestones, initial issues
 docs/USER_GUIDE.md      Tutorial: motivation, project overview, install, worked examples
 CLAUDE.md               Instructions and invariants for Claude Code sessions
 src/ucomm/              Python package (schema, policy engine, signing, chat profile)
-tests/                  pytest suite (131 tests)
+tests/                  pytest suite (133 tests)
 ```
 
 ## Status
@@ -54,7 +54,7 @@ the envelope/genesis schema with canonical encoding and validation; the
 priority algebra and policy engine with golden decision tests; per-author
 logs with deterministic causal-DAG merge, backed by either an in-memory
 implementation or a real recordstore/Bee adapter; real secp256k1 envelope
-signing (via `swarm-bee`) and out-of-band contact exchange; and a two-party/
+signing (via `swarmfs`) and out-of-band contact exchange; and a two-party/
 group chat profile exercising all of the above end-to-end, confirmed against
 a live Bee node. New here? Start with `docs/USER_GUIDE.md`.
 
@@ -85,7 +85,8 @@ decentralized" without that qualification.
 
 - **recordstore** (github.com/petfold/recordstore) — candidate persistence substrate
   for author logs (versioned key → record over Swarm; POT track).
-- **swarmfs** (github.com/petfold/swarmfs) — fsspec backend, useful for payload blobs.
+- **swarmfs** (github.com/petfold/swarmfs) — fsspec backend, useful for payload blobs;
+  ucomm signs and verifies through its `signer` module.
 - **OntoDAG / mdl-fca** — semantic concept DAG; content-based half of the
   recommendation layer.
 - Attila Lendvai, *Computer aided human communication*

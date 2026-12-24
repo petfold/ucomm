@@ -9,6 +9,28 @@ than recorded at the time. Note that 0.0.1 was uploaded to PyPI directly rather
 than by a `v*` tag push, so this repo has no release tags yet — unlike the
 sibling projects, where the tag is what publishes.
 
+## [Unreleased]
+
+### Changed
+
+- **Signing goes through `swarmfs.signer`, and `swarm-bee` is no longer a
+  dependency.** OntoDAG and recordstore had made this move already, so the
+  whole stack now signs through one module, whose cryptography is
+  libsecp256k1's (coincurve). Addresses and signatures are byte-identical to
+  the ones swarm-bee produced, and the same strings verify. The tests pin an
+  address, an envelope signature and a contact card made with swarm-bee
+  1.1.0.
+- **A key is now a `swarmfs.signer.Signer`** where it was a
+  `bee.swarm.keys.PrivateKey`: `sign_envelope`, `address_of`,
+  `make_contact_card` and `ChatChannel` take one. Write `Signer("11" * 32)`
+  for `PrivateKey.from_hex("11" * 32)`, and `Signer(raw)` for
+  `PrivateKey(raw)`. A `Signer` does not hand its secret back, so code that
+  called `key.to_hex()` must keep the hex it built the signer from. A
+  malformed private key now raises `ValueError`, not a `BeeError`.
+- **Dependencies:** `swarmfs[feeds]>=0.13.0` replaces `swarm-bee>=1.1,<2`,
+  and the floor for `recordstore[bee]` rises from 0.13.1 to 0.22.0, the
+  first release that reaches Bee without swarm-bee.
+
 ## [0.0.1] — 2026-09-10
 
 First PyPI release: universal communicator middleware for Ethereum Swarm

@@ -9,7 +9,7 @@ standalone libraries with their own repos once stable:
 |---|---|---|---|
 | `ucomm.envelope` | envelope + genesis schema, canonical encoding | — | eventually (schema lib) |
 | `ucomm.encoding` | canonical byte encoding + content hashing (`ChannelId`/`EventHash`) | — | yes, alongside envelope |
-| `ucomm.signing` | secp256k1 signing/verification (`sign_envelope`, `verify_envelope`) | envelope, `swarm-bee` | **yes** — a generic Bee-compatible envelope signer |
+| `ucomm.signing` | secp256k1 signing/verification (`sign_envelope`, `verify_envelope`) | envelope, `swarmfs` | **yes** — a generic Bee-compatible envelope signer |
 | `ucomm.contact` | out-of-band contact exchange (`ContactCard`) | signing | **yes** — generic address self-attestation |
 | `ucomm.log` | per-author append-only channel logs | recordstore | no (thin adapter) |
 | `ucomm.store` | recordstore adapter for author logs (`RecordStoreAuthorLog`) | recordstore | no (thin adapter) |
@@ -51,7 +51,7 @@ Author logs on feeds (via recordstore where it fits); contact exchange
 end-to-end; read-state receipts synced. No GSOC needed.
 
 - [x] Real signing **done**: `ucomm.signing` (secp256k1 + Ethereum signed-message
-  digest via `bee.swarm.keys`, the same scheme Bee verifies SOC/feed
+  digest via `swarmfs.signer`, the same scheme Bee verifies SOC/feed
   signatures against). `ChatChannel` now signs every send and verifies every
   read instead of leaving `sig` a placeholder.
 - [x] Read-state receipts **done**: `ChatChannel.mark_read`/`read_state` --

@@ -13,7 +13,7 @@ not a rewrite of this module.
 
 from __future__ import annotations
 
-from bee.swarm.keys import PrivateKey
+from swarmfs.signer import Signer
 
 from ..envelope import (
     Envelope,
@@ -65,7 +65,7 @@ def validate_chat_genesis(genesis: Genesis) -> None:
 class ChatChannel:
     """A two-party or closed-group chat, held as in-process per-author logs.
 
-    Members are given as `PrivateKey`s, not bare addresses: every message is
+    Members are given as `Signer`s, not bare addresses: every message is
     really signed (`ucomm.signing.sign_envelope`) and every read really
     verifies (`verify_envelope`), so a corrupted or forged event is caught
     before it reaches `messages()` rather than assumed away. `Envelope.author`
@@ -81,13 +81,13 @@ class ChatChannel:
     that; this class only needs to feed it real data.
     """
 
-    def __init__(self, genesis: Genesis, keys: tuple[PrivateKey, ...]) -> None:
+    def __init__(self, genesis: Genesis, keys: tuple[Signer, ...]) -> None:
         validate_chat_genesis(genesis)
         if not keys:
             raise ValueError("a channel needs at least one member")
         self.genesis = genesis
         self.channel = genesis.channel_id()
-        self._keys: dict[PubKey, PrivateKey] = {address_of(k): k for k in keys}
+        self._keys: dict[PubKey, Signer] = {address_of(k): k for k in keys}
         self.members: tuple[PubKey, ...] = tuple(self._keys)
         self._logs: dict[PubKey, AuthorLog] = {m: AuthorLog() for m in self.members}
         self._next_seq: dict[PubKey, int] = {m: 1 for m in self.members}

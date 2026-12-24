@@ -22,12 +22,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from bee.swarm.errors import BeeError
-from bee.swarm.keys import PrivateKey, verify_signature
-from bee.swarm.typed_bytes import EthAddress, Signature
+from swarmfs.signer import Signer, verify
 
 from .envelope import PubKey
-from .signing import address_of
+from .signing import ADDRESS_LENGTH, SIGNATURE_LENGTH, address_of, hex_bytes
 
 _DOMAIN = b"ucomm-contact-card-v1:"
 _STR_PREFIX = "ucomm-contact-v1:"
@@ -66,18 +64,18 @@ class ContactCard:
         return cls(address=address, sig=sig)
 
 
-def make_contact_card(key: PrivateKey) -> ContactCard:
+def make_contact_card(key: Signer) -> ContactCard:
     """Self-attest `key`'s address: proof of control, not proof of identity."""
     address = address_of(key)
-    signature = key.sign(_card_bytes(address))
-    return ContactCard(address=address, sig=signature.to_hex())
+    signature: bytes = key.sign(_card_bytes(address))
+    return ContactCard(address=address, sig=signature.hex())
 
 
 def verify_contact_card(card: ContactCard) -> bool:
     """True iff `card.sig` really proves control of `card.address`."""
-    try:
-        signature = Signature.from_hex(card.sig)
-        expected = EthAddress.from_hex(card.address)
-    except BeeError:
+    signature = hex_bytes(card.sig, SIGNATURE_LENGTH)
+    expected = hex_bytes(card.address, ADDRESS_LENGTH)
+    if signature is None or expected is None:
         return False
-    return verify_signature(signature, _card_bytes(card.address), expected)
+    verified: bool = verify(signature, _card_bytes(card.address), expected)
+    return verified

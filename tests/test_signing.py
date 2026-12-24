@@ -3,14 +3,14 @@
 from dataclasses import replace
 
 import pytest
-from bee.swarm.keys import PrivateKey
+from swarmfs.signer import Signer
 
 from ucomm import Envelope, EventKind, address_of, sign_envelope, verify_envelope
 
 CHANNEL = "ch"
 
-ALICE_KEY = PrivateKey.from_hex("11" * 32)
-BOB_KEY = PrivateKey.from_hex("22" * 32)
+ALICE_KEY = Signer("11" * 32)
+BOB_KEY = Signer("22" * 32)
 
 
 def _unsigned(author: str, seq: int = 1) -> Envelope:
@@ -60,3 +60,21 @@ def test_verify_rejects_garbage_signature():
     alice = address_of(ALICE_KEY)
     garbage = replace(_unsigned(alice), sig="not-hex")
     assert not verify_envelope(garbage)
+
+
+# Made with swarm-bee 1.1.0, the library ucomm signed with until December
+# 2026. These must not change: an author is known by this address, a feed's
+# topic contains it, and logs already written carry signatures like this one.
+ALICE_ADDRESS = "19e7e376e7c213b7e7e7e46cc70a5dd086daff2a"
+ALICE_HELLO_SIG = (
+    "f490af3afac2e99c741c8f9481ec6a6c756aef2faa00ed0c6c10f3dd9258f055"
+    "01f6b72a4f007e6813fefc7d762a33b7dcb67522392364ea9b7c8f1b7416c570"
+    "1b"
+)
+
+
+def test_address_and_signature_are_the_pinned_ones():
+    assert address_of(ALICE_KEY) == ALICE_ADDRESS
+    stored = replace(_unsigned(ALICE_ADDRESS), sig=ALICE_HELLO_SIG)
+    assert verify_envelope(stored)
+    assert sign_envelope(_unsigned(ALICE_ADDRESS), ALICE_KEY) == stored
